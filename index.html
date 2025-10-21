@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Typing Speed Tester</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent:#ffb86b;
+    --muted:#94a3b8;
+    --success:#22c55e;
+    --danger:#fb7185;
+    --glass: rgba(255,255,255,0.03);
+    --radius:14px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#071028 0%, #071020 60%);
+    color:#e6eef8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .app{
+    width:100%;
+    max-width:1100px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:22px;
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:18px;
+    box-shadow: 0 6px 20px rgba(2,6,23,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  header.app-header{
+    grid-column:1/-1;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:4px;
+  }
+  header.app-header h1{
+    margin:0;font-size:20px;letter-spacing:0.2px;
+  }
+  header.app-header p{margin:0;color:var(--muted);font-size:13px}
+
+  .test-area{
+    display:flex;flex-direction:column;gap:12px;
+  }
+
+  .meta{
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  }
+  .meta .box{
+    background:var(--glass);
+    padding:8px 10px;
+    border-radius:10px;
+    font-size:13px;
+    color:var(--muted);
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  .controls{
+    display:flex;gap:10px;align-items:center;margin-left:auto;
+  }
+  button, input[type="number"], select{
+    background:#071327;border:1px solid rgba(255,255,255,0.03);
+    color:inherit;padding:8px 10px;border-radius:10px;font-size:14px;
+  }
+  button.primary{
+    background:linear-gradient(90deg,var(--accent),#ff9a5b);
+    color:#04101a;border:none;
+    font-weight:700;
+  }
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+  button.danger{background:transparent;border:1px solid rgba(255,0,80,0.12);color:var(--danger)}
+
+  .sample-text{
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    padding:16px;border-radius:12px;font-size:18px;line-height:1.6;
+    min-height:120px; max-height:260px; overflow:auto; color:#dbe9ff;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .sample-text .word{white-space:pre-wrap}
+  .sample-text .correct{color:inherit}
+  .sample-text .wrong{color:var(--danger); text-decoration:underline wavy rgba(255,97,115,0.35)}
+  .sample-text .current{background:linear-gradient(90deg, rgba(255,184,107,0.08), rgba(255,153,91,0.03)); padding:0 3px; border-radius:4px}
+
+  textarea.input{
+    width:100%;min-height:120px;resize:vertical;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);
+    background:transparent;color:inherit;font-size:16px;outline:none;
+  }
+
+  .stats{
+    display:flex;gap:12px;flex-wrap:wrap;
+  }
+  .stat{
+    background:linear-gradient(90deg, rgba(255,255,255,0.012), rgba(255,255,255,0.01));
+    padding:12px;border-radius:10px;display:flex;flex-direction:column;min-width:110px;
+  }
+  .stat strong{font-size:18px}
+  .stat small{color:var(--muted);font-size:12px}
+
+  /* Typing indicator */
+  .indicator{
+    display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);
+  }
+  .caret{
+    width:12px;height:18px;border-radius:2px;background:linear-gradient(180deg,#fff,#ffd7b0);
+    animation: blink 1s steps(2,start) infinite;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.8) inset;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  .dots{display:flex;gap:4px;align-items:center}
+  .dots span{
+    width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.18);
+    transform-origin:center;opacity:0.6;
+  }
+  .typing .dots span{animation: bounce 0.8s infinite ease-in-out}
+  .typing .dots span:nth-child(2){animation-delay:0.15s}
+  .typing .dots span:nth-child(3){animation-delay:0.3s}
+  @keyframes bounce{
+    0%,100%{transform: translateY(0); opacity:0.6}
+    50%{transform:translateY(-6px); opacity:1}
+  }
+
+  /* Leaderboard */
+  .leaderboard{
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .leaderboard .row{display:flex;justify-content:space-between;gap:10px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);font-size:14px}
+  .small{font-size:13px;color:var(--muted)}
+
+  footer.small{grid-column:1/-1;color:var(--muted);text-align:center;margin-top:10px;font-size:13px}
+
+  /* responsive */
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr; padding-bottom:40px}
+    header.app-header{flex-direction:column;align-items:flex-start;gap:8px}
+    .controls{margin-left:0}
+  }
+</style>
+</head>
+<body>
+  <main class="app" role="main" aria-labelledby="title">
+    <header class="app-header card" >
+      <div>
+        <h1 id="title">Typing Speed Tester</h1>
+        <p class="small">Measure WPM & accuracy — with animated typing indicator and local leaderboards.</p>
+      </div>
+
+      <div class="meta">
+        <div class="box">
+          <label for="duration" class="small" style="color:var(--muted);margin-right:6px">Time</label>
+          <select id="duration" aria-label="Test duration">
+            <option value="15">15s</option>
+            <option value="30" selected>30s</option>
+            <option value="60">60s</option>
+            <option value="120">120s</option>
+          </select>
+        </div>
+
+        <div class="controls">
+          <button id="newTextBtn" class="ghost" title="Load a new sample">New text</button>
+          <button id="startBtn" class="primary">Start</button>
+          <button id="resetBtn" class="ghost">Reset</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- left column -->
+    <section class="card test-area" aria-label="Typing test area">
+      <div class="sample-text" id="sample" tabindex="0" aria-live="polite"></div>
+
+      <div style="display:flex;gap:12px;align-items:flex-start;flex-direction:column">
+        <textarea id="input" class="input" placeholder="Click Start then type here..." disabled aria-label="Type here"></textarea>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%">
+          <div class="stats" id="stats">
+            <div class="stat">
+              <small>WPM</small>
+              <strong id="wpm">0</strong>
+            </div>
+            <div class="stat">
+              <small>Accuracy</small>
+              <strong id="accuracy">0%</strong>
+            </div>
+            <div class="stat">
+              <small>Time left</small>
+              <strong id="timeLeft">0s</strong>
+            </div>
+            <div class="stat">
+              <small>Typed</small>
+              <strong id="typedCount">0</strong>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+            <div class="indicator" id="indicator" aria-hidden="true">
+              <div class="caret" id="caret"></div>
+              <div class="dots" id="dots"><span></span><span></span><span></span></div>
+              <div class="small" id="indicatorText">Idle</div>
+            </div>
+
+            <div style="display:flex;gap:8px">
+              <button id="submitScore" class="primary" disabled>Submit Score</button>
+              <button id="saveLocal" class="ghost">Save Locally</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- right column -->
+    <aside class="card leaderboard" aria-labelledby="leaderboardTitle">
+      <h3 id="leaderboardTitle" style="margin:0 0 6px 0">Leaderboard</h3>
+      <div id="leaderRows" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto"></div>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="nameInput" placeholder="Your name" style="flex:1" />
+        <button id="clearBoard" class="danger">Clear</button>
+      </div>
+
+      <div style="margin-top:12px" class="small">
+        Tip: after finishing a test press "Submit Score" and then save with a name.
+      </div>
+    </aside>
+
+    <footer class="small">Built with ❤️ — Local leaderboard stored in your browser.</footer>
+  </main>
+
+<script>
+/* ---------------------------
+   Typing Tester JS
+   --------------------------- */
+
+const sampleEl = document.getElementById('sample');
+const inputEl = document.getElementById('input');
+const wpmEl = document.getElementById('wpm');
+const accuracyEl = document.getElementById('accuracy');
+const timeLeftEl = document.getElementById('timeLeft');
+const typedCountEl = document.getElementById('typedCount');
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const newTextBtn = document.getElementById('newTextBtn');
+const durationSelect = document.getElementById('duration');
+const indicator = document.getElementById('indicator');
+const indicatorText = document.getElementById('indicatorText');
+const dots = document.getElementById('dots');
+const submitScoreBtn = document.getElementById('submitScore');
+const saveLocalBtn = document.getElementById('saveLocal');
+const leaderRows = document.getElementById('leaderRows');
+const nameInput = document.getElementById('nameInput');
+const clearBoardBtn = document.getElementById('clearBoard');
+
+let sampleText = "";
+let words = [];
+let timer = null;
+let timeLeft = 30;
+let isRunning = false;
+let startTime = null;
+let typed = "";
+let cursorIndex = 0;
+let correctChars = 0;
+let totalTyped = 0;
+let errors = 0;
+const STORAGE_KEY = 'typing_tester_leaderboard_v1';
+
+/* sample texts */
+const SAMPLES = [
+  "The quick brown fox jumps over the lazy dog.",
+  "Practice makes progress. Focus on rhythm, accuracy and consistency.",
+  "Typing tests measure speed in words per minute and accuracy as percentage.",
+  "Create small daily goals and you'll notice steady improvement over time.",
+  "Beautiful UI and helpful feedback will make practicing more fun and effective.",
+  "Technology allows us to simulate real-world typing tasks right in the browser."
+];
+
+/* Helper: pick random sample and render */
+function loadNewSample(){
+  sampleText = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
+  renderSample();
+  resetState(false);
+}
+
+/* Render sample into span-by-span words (characters) */
+function renderSample(){
+  sampleEl.innerHTML = '';
+  // Build character spans
+  for(let i=0;i<sampleText.length;i++){
+    const ch = sampleText[i] === ' ' ? '\u00A0' : sampleText[i];
+    const span = document.createElement('span');
+    span.classList.add('word');
+    span.dataset.index = i;
+    span.textContent = ch;
+    sampleEl.appendChild(span);
+  }
+  highlightCurrent(0);
+}
+
+/* highlight current char by index */
+function highlightCurrent(i){
+  // remove previous classes
+  sampleEl.querySelectorAll('span').forEach(s => {
+    s.classList.remove('current','correct','wrong');
+  });
+  const node = sampleEl.querySelector(`span[data-index="${i}"]`);
+  if(node) node.classList.add('current');
+}
+
+/* Start test */
+function startTest(){
+  if(isRunning) return;
+  resetState(true);
+  isRunning = true;
+  inputEl.disabled = false;
+  inputEl.focus();
+  startTime = Date.now();
+  timeLeft = parseInt(durationSelect.value,10) || 30;
+  timeLeftEl.textContent = timeLeft + 's';
+  indicator.classList.add('typing');
+  indicatorText.textContent = 'Typing...';
+  submitScoreBtn.disabled = true;
+  timer = setInterval(tick, 1000);
+}
+
+/* tick every second */
+function tick(){
+  timeLeft--;
+  timeLeftEl.textContent = timeLeft + 's';
+  if(timeLeft <= 0){
+    endTest();
+  }
+}
+
+/* End test */
+function endTest(){
+  if(!isRunning) return;
+  clearInterval(timer);
+  isRunning = false;
+  inputEl.disabled = true;
+  indicator.classList.remove('typing');
+  indicatorText.textContent = 'Finished';
+  // final compute stats
+  computeStats(true);
+  submitScoreBtn.disabled = false;
+}
+
+/* Reset state */
+function resetState(keepText){
+  clearInterval(timer);
+  isRunning = false;
+  inputEl.value = '';
+  inputEl.disabled = true;
+  typed = '';
+  cursorIndex = 0;
+  correctChars = 0;
+  totalTyped = 0;
+  errors = 0;
+  startTime = null;
+  timeLeft = parseInt(durationSelect.value,10) || 30;
+  timeLeftEl.textContent = timeLeft + 's';
+  wpmEl.textContent = '0';
+  accuracyEl.textContent = '0%';
+  typedCountEl.textContent = '0';
+  indicator.classList.remove('typing');
+  indicatorText.textContent = 'Idle';
+  submitScoreBtn.disabled = true;
+  if(!keepText) renderSample();
+}
+
+/* compute stats (live if needed) */
+function computeStats(final=false){
+  // correctChars computed while typing; totalTyped includes wrong chars
+  const elapsedMs = final ? (parseInt(durationSelect.value,10) - timeLeft) * 1000 : (Date.now() - (startTime || Date.now()));
+  const elapsedMin = Math.max(elapsedMs / 60000, 1/60); // at least 1 second fraction
+  // WPM = correctChars / 5 / minutes
+  const wpm = Math.round((correctChars / 5) / elapsedMin);
+  const accuracy = totalTyped === 0 ? 0 : Math.round((Math.max(0, correctChars) / totalTyped) * 100);
+  wpmEl.textContent = (isFinite(wpm) && wpm >= 0) ? wpm : 0;
+  accuracyEl.textContent = accuracy + '%';
+  typedCountEl.textContent = totalTyped;
+  return { wpm, accuracy };
+}
+
+/* Update sample highlighting for match */
+function updateHighlighting(){
+  const spans = sampleEl.querySelectorAll('span');
+  for(let i=0;i<spans.length;i++){
+    const span = spans[i];
+    const typedChar = typed[i];
+    if(typeof typedChar === 'undefined'){
+      span.classList.remove('correct','wrong');
+    } else {
+      if(typedChar === span.textContent){
+        span.classList.add('correct');
+        span.classList.remove('wrong');
+      } else {
+        span.classList.add('wrong');
+        span.classList.remove('correct');
+      }
+    }
+  }
+  highlightCurrent(cursorIndex);
+}
+
+/* input handler */
+inputEl.addEventListener('input', (e) => {
+  if(!isRunning) {
+    // If user types before starting, start automatically
+    startTest();
+  }
+  typed = inputEl.value;
+  totalTyped = typed.length;
+  // compute correct chars by comparing to sample
+  correctChars = 0;
+  const spans = sampleEl.querySelectorAll('span');
+  for(let i=0;i<spans.length;i++){
+    if(typed[i] === spans[i].textContent) correctChars++;
+  }
+  errors = Math.max(0, totalTyped - correctChars);
+  cursorIndex = typed.length;
+  updateHighlighting();
+  computeStats();
+});
+
+/* keyboard handling: prevent typing beyond sample length optionally */
+inputEl.addEventListener('keydown', (e) => {
+  // Allow backspace, delete, arrows, home, end
+  if(e.key === 'Tab') e.preventDefault();
+});
+
+/* buttons */
+startBtn.addEventListener('click', ()=> {
+  if(isRunning) {
+    // pause not implemented; instead reset
+    endTest();
+  } else {
+    startTest();
+  }
+});
+
+resetBtn.addEventListener('click', ()=> loadNewSample());
+
+newTextBtn.addEventListener('click', () => {
+  loadNewSample();
+  inputEl.focus();
+});
+
+durationSelect.addEventListener('change', ()=>{
+  timeLeft = parseInt(durationSelect.value,10);
+  timeLeftEl.textContent = timeLeft + 's';
+  resetState(true);
+});
+
+/* Submit score to leaderboard UI (not stored until save) */
+submitScoreBtn.addEventListener('click', ()=>{
+  const stats = computeStats(true);
+  // show a temporary preview entry at top
+  const name = nameInput.value.trim() || 'Anonymous';
+  const entry = createEntryObject(name, stats.wpm, stats.accuracy);
+  prependRow(entry, true);
+});
+
+/* Save current score to localStorage */
+saveLocalBtn.addEventListener('click', ()=>{
+  const stats = computeStats(true);
+  const name = nameInput.value.trim();
+  if(!name){
+    alert('Please enter your name in the right column to save your score.');
+    nameInput.focus();
+    return;
+  }
+  const entry = createEntryObject(name, stats.wpm, stats.accuracy);
+  saveEntry(entry);
+  renderLeaderboard();
+});
+
+/* Clear leaderboard */
+clearBoardBtn.addEventListener('click', ()=>{
+  if(confirm('Clear local leaderboard? This cannot be undone.')) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderLeaderboard();
+  }
+});
+
+/* Storage helpers */
+function loadEntries(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){
+    console.error('Failed to parse leaderboard', e);
+    return [];
+  }
+}
+function saveEntry(entry){
+  const list = loadEntries();
+  list.push(entry);
+  // Sort desc by wpm then accuracy
+  list.sort((a,b)=> (b.wpm - a.wpm) || (b.accuracy - a.accuracy));
+  // keep top 20
+  const trim = list.slice(0,20);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(trim));
+}
+function createEntryObject(name, wpm, accuracy){
+  return { id: Date.now(), name, wpm, accuracy, date: new Date().toISOString() };
+}
+
+/* Rendering leaderboard */
+function renderLeaderboard(){
+  leaderRows.innerHTML = '';
+  const entries = loadEntries();
+  if(entries.length === 0){
+    leaderRows.innerHTML = '<div class="small">No scores yet — take a test and save your best!</div>';
+    return;
+  }
+  entries.forEach((e, idx)=>{
+    prependRow(e, false);
+  });
+}
+
+/* Prepend or append a row to leaderboard UI */
+function prependRow(entry, temporary=false){
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.style.alignItems = 'center';
+  row.innerHTML = `
+    <div style="display:flex;flex-direction:column;min-width:0">
+      <strong style="font-size:15px">${escapeHtml(entry.name)}</strong>
+      <small class="small">${new Date(entry.date).toLocaleString()}</small>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;min-width:110px">
+      <span style="font-weight:700">${entry.wpm} WPM</span>
+      <small class="small">${entry.accuracy}%</small>
+    </div>
+  `;
+  if(temporary){
+    // insert at top as preview (doesn't save)
+    leaderRows.prepend(row);
+    // remove after 7s
+    setTimeout(()=> {
+      if(row.parentNode) row.parentNode.removeChild(row);
+    },7000);
+  } else {
+    leaderRows.appendChild(row);
+  }
+}
+
+/* Utility: simple escape */
+function escapeHtml(s){
+  return (s+'').replace(/[&<>"']/g, (m)=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#039;"}[m]));
+}
+
+/* Boot */
+loadNewSample();
+renderLeaderboard();
+
+/* Accessibility: allow space to focus sample and start */
+sampleEl.addEventListener('click', ()=> inputEl.focus());
+
+/* Optional: allow Enter to start when focused */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && document.activeElement !== inputEl){
+    startBtn.click();
+  }
+});
+
+/* On load, show idle indicator animation, but subtle */
+indicatorText.textContent = 'Idle';
+
+/* Extra: when window loses focus, pause */
+window.addEventListener('blur', () => {
+  if(isRunning) indicatorText.textContent = 'Paused (focus lost)';
+});
+window.addEventListener('focus', () => {
+  if(isRunning) indicatorText.textContent = 'Typing...';
+});
+</script>
+</body>
+</html>
